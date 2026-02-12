@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-4">
+  <div class="page-title">Dashboard</div>
+  <div class="page-sub">Visão geral do controle de notas fiscais</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted">Total de Notas</div>
+          <div class="fs-4 fw-bold">{{ total_nfs }}</div>
+          <div class="text-muted">notas cadastradas</div>
+        </div>
+        <div class="stat-icon" style="background:#2f6fed"><i class="bi bi-file-earmark-text"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted">Pendentes</div>
+          <div class="fs-4 fw-bold">{{ pendentes }}</div>
+          <div class="text-muted">aguardando processamento</div>
+        </div>
+        <div class="stat-icon" style="background:#f59f0b"><i class="bi bi-clock"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted">Liquidadas</div>
+          <div class="fs-4 fw-bold">{{ liquidadas }}</div>
+          <div class="text-muted">prontas para pagamento</div>
+        </div>
+        <div class="stat-icon" style="background:#8b5cf6"><i class="bi bi-check2-circle"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted">Pagas</div>
+          <div class="fs-4 fw-bold">{{ pagas }}</div>
+          <div class="text-muted">processo finalizado</div>
+        </div>
+        <div class="stat-icon" style="background:#22c55e"><i class="bi bi-cash"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card-soft p-3" style="background:#2f6fed;color:#fff;">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-currency-dollar"></i>
+        <div>Valor Total em NFs</div>
+      </div>
+      <div class="fs-3 fw-bold mt-2">R$ {{ valor_total|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="text-muted">Secretarias</div>
+      <div class="fs-4 fw-bold">{{ secretarias }}</div>
+      <div class="text-muted">cadastradas</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="text-muted">Fornecedores</div>
+      <div class="fs-4 fw-bold">{{ fornecedores }}</div>
+      <div class="text-muted">cadastrados</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-soft p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="fw-semibold">Notas Fiscais Recentes</div>
+    <a href="/documentos/notas/" class="text-primary">Ver todas</a>
+  </div>
+  {% if recentes %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Fornecedor</th>
+            <th>Valor</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for nf in recentes %}
+          <tr>
+            <td>{{ nf.numero }}/{{ nf.serie }}</td>
+            <td>{{ nf.fornecedor.razao_social }}</td>
+            <td>R$ {{ nf.valor }}</td>
+            <td><span class="badge badge-soft">{{ nf.get_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <i class="bi bi-file-earmark"></i>
+      <div>Nenhuma nota fiscal cadastrada</div>
+      <a href="/documentos/notas/novo/" class="text-primary">Cadastrar primeira nota</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="page-title">Movimentações</div>
+    <div class="page-sub">Histórico de tramitação das notas fiscais</div>
+  </div>
+  <a class="btn btn-primary" href="/documentos/movimentacoes/novo/" hx-get="/documentos/movimentacoes/novo/" hx-target="#modal" hx-swap="innerHTML">Nova Movimentação</a>
+</div>
+
+<div class="card-soft p-3 mb-3">
+  <form class="d-flex" method="get">
+    <input class="form-control" name="q" placeholder="Buscar por nota fiscal..." value="{{ q }}">
+  </form>
+</div>
+
+<div class="card-soft p-3">
+  {% if movimentacoes %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Documento</th>
+            <th>Data</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in movimentacoes %}
+          <tr>
+            <td>{{ m.get_tipo_documento_display }}</td>
+            <td>{{ m.documento_id }}</td>
+            <td>{{ m.data_movimentacao }}</td>
+            <td>{{ m.status_anterior }} → {{ m.status_novo }}</td>
+            <td><a href="/documentos/movimentacoes/{{ m.id }}/editar/" class="text-muted" hx-get="/documentos/movimentacoes/{{ m.id }}/editar/" hx-target="#modal" hx-swap="innerHTML"><i class="bi bi-pencil"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">Nenhuma movimentação encontrada</div>
+  {% endif %}
+</div>
+{% endblock %}

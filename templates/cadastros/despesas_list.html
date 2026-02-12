@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="page-title">Despesas</div>
+    <div class="page-sub">Gerencie as despesas cadastradas</div>
+  </div>
+  <div>
+    <a class="btn btn-outline-secondary" href="/cadastros/despesas/importar/">Importar</a>
+    <a class="btn btn-primary" href="/cadastros/despesas/novo/" hx-get="/cadastros/despesas/novo/" hx-target="#modal" hx-swap="innerHTML">Nova Despesa</a>
+  </div>
+</div>
+
+<div class="card-soft p-3 mb-3">
+  <form class="d-flex" method="get">
+    <input class="form-control" name="q" placeholder="Buscar despesas..." value="{{ q }}">
+  </form>
+</div>
+
+<div class="card-soft p-3">
+  {% if despesas %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Secretaria</th>
+            <th>Valor</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in despesas %}
+          <tr>
+            <td>{{ d.numero_despesa }}</td>
+            <td>{{ d.secretaria.sigla }}</td>
+            <td>R$ {{ d.valor_despesa }}</td>
+            <td><a href="/cadastros/despesas/{{ d.id }}/editar/" class="text-muted" hx-get="/cadastros/despesas/{{ d.id }}/editar/" hx-target="#modal" hx-swap="innerHTML"><i class="bi bi-pencil"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">Nenhuma despesa cadastrada</div>
+  {% endif %}
+</div>
+{% endblock %}

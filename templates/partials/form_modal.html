@@ -1,0 +1,20 @@
+<div class="modal fade show" style="display:block; background: rgba(0,0,0,.4);">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ titulo }}</h5>
+        <button type="button" class="btn-close" aria-label="Close" hx-get="" hx-target="#modal" hx-swap="innerHTML"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#modal" hx-swap="innerHTML">
+          {% csrf_token %}
+          {% include "partials/form_fields.html" %}
+          <div class="mt-3 text-end">
+            <button type="button" class="btn btn-outline-secondary" hx-get="" hx-target="#modal" hx-swap="innerHTML">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

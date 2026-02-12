@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="page-title">Notas Fiscais</div>
+    <div class="page-sub">Controle de notas fiscais e documentos</div>
+  </div>
+  <a class="btn btn-primary" href="/documentos/notas/novo/" hx-get="/documentos/notas/novo/" hx-target="#modal" hx-swap="innerHTML">Nova Nota Fiscal</a>
+</div>
+
+<div class="card-soft p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-8">
+      <input class="form-control" name="q" placeholder="Buscar notas fiscais..." value="{{ q }}">
+    </div>
+    <div class="col-md-4">
+      <select class="form-select" name="status">
+        <option value="">Todos os status</option>
+        {% for key,label in status_choices %}
+          <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<div class="card-soft p-3">
+  {% if notas %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Fornecedor</th>
+            <th>Secretaria</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in notas %}
+          <tr>
+            <td>{{ n.numero }}/{{ n.serie }}</td>
+            <td>{{ n.fornecedor.razao_social }}</td>
+            <td>{{ n.secretaria_atual.sigla }}</td>
+            <td>R$ {{ n.valor }}</td>
+            <td>{{ n.get_status_display }}</td>
+            <td><a href="/documentos/notas/{{ n.id }}/editar/" class="text-muted" hx-get="/documentos/notas/{{ n.id }}/editar/" hx-target="#modal" hx-swap="innerHTML"><i class="bi bi-pencil"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">Nenhuma nota fiscal encontrada</div>
+  {% endif %}
+</div>
+{% endblock %}

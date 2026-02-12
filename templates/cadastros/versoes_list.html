@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="page-title">Controle de Versões</div>
+    <div class="page-sub">Gerencie as versões e atualizações do sistema</div>
+  </div>
+  <div>
+    <a class="btn btn-primary" href="/cadastros/versoes/novo/" hx-get="/cadastros/versoes/novo/" hx-target="#modal" hx-swap="innerHTML">Nova Versão</a>
+  </div>
+</div>
+
+<div class="card-soft p-3">
+  {% if versoes %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Versão</th>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Ativa</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in versoes %}
+          <tr>
+            <td>{{ v.numero_versao }}</td>
+            <td>{{ v.data_lancamento }}</td>
+            <td>{{ v.descricao }}</td>
+            <td>{% if v.ativa %}Sim{% else %}Não{% endif %}</td>
+            <td><a href="/cadastros/versoes/{{ v.id }}/editar/" class="text-muted" hx-get="/cadastros/versoes/{{ v.id }}/editar/" hx-target="#modal" hx-swap="innerHTML"><i class="bi bi-pencil"></i></a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">Nenhuma versão cadastrada</div>
+  {% endif %}
+</div>
+{% endblock %}
