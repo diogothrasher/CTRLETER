@@ -156,3 +156,7 @@ Dados no banco no momento do teste: 4 users, 15 secretarias, 6 servidores, 1 for
 - Logs do `web` conferidos sem erro de boot: Gunicorn iniciado com 3 workers.
 - Backup manual do PostgreSQL gerado via `pg_dump` em `backups/secon_db_20260223_143905.sql` (61 KB).
 - Checksum SHA-256 do backup: `5caa4babbc8b6f3799309955c5e98896fe812462a836759d72669de6ceacb9c4`.
+- Repositório remoto configurado: `origin -> https://github.com/diogothrasher/CTRLETER.git`.
+- `.gitignore` atualizado para ignorar `backups/` (evitar versionar dumps de banco).
+- Commit local criado: `6ff5482 chore: register runtime checks and ignore local backups`.
+- `git push` bloqueado por autenticação no GitHub (HTTPS sem token válido e SSH sem chave autorizada neste ambiente).
