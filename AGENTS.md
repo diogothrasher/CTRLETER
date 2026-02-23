@@ -159,4 +159,4 @@ Dados no banco no momento do teste: 4 users, 15 secretarias, 6 servidores, 1 for
 - Repositório remoto configurado: `origin -> https://github.com/diogothrasher/CTRLETER.git`.
 - `.gitignore` atualizado para ignorar `backups/` (evitar versionar dumps de banco).
 - Commit local criado: `6ff5482 chore: register runtime checks and ignore local backups`.
-- `git push` bloqueado por autenticação no GitHub (HTTPS sem token válido e SSH sem chave autorizada neste ambiente).
+- Versionamento publicado no GitHub com sucesso: branch `master` enviada para `origin/master` no repositório `diogothrasher/CTRLETER`.
