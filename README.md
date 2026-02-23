@@ -1,2 +1,2 @@
 # CTRLETER
-Softawe desenvolvido para manipulação nf
+Softwawe desenvolvido para manipulação nf
