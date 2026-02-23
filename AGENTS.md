@@ -87,12 +87,13 @@ Sistema interno SECON para controle de Notas Fiscais e Tickets, com cadastros, m
 - Senha do PostgreSQL no volume Docker ainda é `secon` (legado). Para trocar, é necessário destruir o volume (`docker compose down -v`) e recriar com senha forte no `.env`.
 
 ## Próximos passos
-1) Testar importações na UI (Secretarias, Servidores, Fornecedores, Empenhos, Despesas, Tickets) com arquivos reais.
-2) Documentar modelos de planilha (templates) para cada aba e treinar operação.
-3) Smoke test completo via UI (cadastros, documentos, controle, backup).
+1) Rodar smoke test autenticado completo (rotas de negócio + permissões) no ambiente recém-subido.
+2) Testar importações na UI (Secretarias, Servidores, Fornecedores, Empenhos, Despesas, Tickets) com arquivos reais.
+3) Documentar modelos de planilha (templates) para cada aba e treinar operação.
 4) Refinar layout onde houver quebra após padronização.
 5) Quando possível, trocar senha do PostgreSQL por uma forte (requer recriar volume Docker).
 6) Considerar IP whitelist para `/admin/` em produção (comentário já no `urls.py`).
+7) Criar rotina automática de backup diário do PostgreSQL com retenção e cópia externa.
 
 ## 2026-02-11
 - Criamos o arquivo de memória do projeto (`AGENTS.md`) com regras, stack, estrutura e status.
@@ -120,3 +121,38 @@ Arquivos modificados:
 - **`docker-compose.yml`**: removida exposição da porta 5432 do PostgreSQL, adicionado `restart: unless-stopped`, removido atributo `version` obsoleto, credenciais do DB lidas do `.env`.
 - **`.gitignore`**: criado para proteger `.env`, `db.sqlite3`, `__pycache__/`, `*.pyc`, `logs/`, `staticfiles/`.
 - **`CLAUDE.md`**: criado com guia de arquitetura e comandos para Claude Code.
+
+## 2026-02-12 — Smoke Test Completo (16/16 PASSED)
+Smoke test automatizado via curl + Django shell. Todos os 16 testes passaram.
+
+| Teste | Resultado |
+|-------|-----------|
+| Gunicorn rodando (3 workers) | OK |
+| Login page carrega (200) | OK |
+| Static files via WhiteNoise (200) | OK |
+| DEBUG=false — 404 genérico sem stack trace | OK |
+| Header X-Frame-Options: DENY | OK |
+| Header X-Content-Type-Options: nosniff | OK |
+| Header Referrer-Policy: same-origin | OK |
+| CSRF cookie com HttpOnly + SameSite=Lax | OK |
+| Rotas protegidas redirecionam para login (302) | OK |
+| Usuário USUARIO acessa dashboard (200) | OK |
+| Usuário USUARIO bloqueado no backup (403) | OK |
+| Usuário ADMIN acessa backup (200) | OK |
+| 19 rotas principais — todas 200 | OK |
+| Banco de dados conectado, dados intactos | OK |
+| Backup/export retorna JSON válido (11 tabelas) | OK |
+| Logs do gunicorn sem erros | OK |
+
+Rotas testadas (todas 200 com sessão ADMIN):
+`/`, `/consulta/`, `/backup/`, `/backup/export/`, `/cadastros/secretarias/`, `/cadastros/servidores/`, `/cadastros/fornecedores/`, `/cadastros/despesas/`, `/cadastros/empenhos/`, `/documentos/notas/`, `/documentos/tickets/`, `/documentos/movimentacoes/`, `/controle/`, `/auditoria/`, `/relatorios/`, `/relatorios/tickets/`, `/relatorios/movimentacoes/`, `/accounts/usuarios/`, `/admin/`.
+
+Dados no banco no momento do teste: 4 users, 15 secretarias, 6 servidores, 1 fornecedor, 1 nota fiscal.
+
+## 2026-02-23 — Subida de Ambiente e Checagem Inicial
+- Ambiente subido com `docker compose up -d --build` no diretório do projeto.
+- Containers confirmados em execução: `secon-db-1` e `secon-web-1` (`docker compose ps`).
+- Aplicação validada em `http://localhost:8000` com resposta HTTP `302` para `/accounts/login/?next=/` (comportamento esperado para rota protegida sem sessão).
+- Logs do `web` conferidos sem erro de boot: Gunicorn iniciado com 3 workers.
+- Backup manual do PostgreSQL gerado via `pg_dump` em `backups/secon_db_20260223_143905.sql` (61 KB).
+- Checksum SHA-256 do backup: `5caa4babbc8b6f3799309955c5e98896fe812462a836759d72669de6ceacb9c4`.
