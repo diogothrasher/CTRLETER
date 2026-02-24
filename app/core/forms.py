@@ -2,9 +2,17 @@ from django import forms
 
 
 class BootstrapFormMixin:
+    DATE_INPUT_FORMATS = ("%d/%m/%Y", "%Y-%m-%d")
+    DATETIME_INPUT_FORMATS = (
+        "%d/%m/%Y %H:%M",
+        "%d/%m/%Y %H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M",
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        for name, field in self.fields.items():
             widget = field.widget
             base_class = widget.attrs.get("class", "")
             if getattr(widget, "input_type", "") == "checkbox":
@@ -15,6 +23,29 @@ class BootstrapFormMixin:
                 widget.attrs["class"] = f"{base_class} form-control".strip()
                 if isinstance(widget, forms.Textarea):
                     widget.attrs.setdefault("rows", 3)
+
+            # Date/DateTime input handling in Brazilian format.
+            if isinstance(field, forms.DateField):
+                field.input_formats = self.DATE_INPUT_FORMATS
+                widget.attrs["placeholder"] = "dd/mm/aaaa"
+                widget.attrs["autocomplete"] = "off"
+                widget.attrs["inputmode"] = "numeric"
+                widget.attrs["data-mask"] = "br-date"
+                widget.attrs["maxlength"] = "10"
+
+            if isinstance(field, forms.DateTimeField):
+                field.input_formats = self.DATETIME_INPUT_FORMATS
+                widget.attrs["placeholder"] = "dd/mm/aaaa hh:mm"
+                widget.attrs["autocomplete"] = "off"
+                widget.attrs["inputmode"] = "numeric"
+
+            # Phone fields in Brazilian standard.
+            if "telefone" in name.lower():
+                widget.attrs["placeholder"] = "(00) 00000-0000"
+                widget.attrs["autocomplete"] = "off"
+                widget.attrs["inputmode"] = "numeric"
+                widget.attrs["data-mask"] = "br-phone"
+                widget.attrs["maxlength"] = "15"
 
 
 class SpreadsheetImportForm(BootstrapFormMixin, forms.Form):

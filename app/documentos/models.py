@@ -1,5 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.conf import settings
+from django.utils import timezone
 
 
 class BaseModel(models.Model):
@@ -18,6 +20,7 @@ class NotaFiscal(BaseModel):
     TIPO_RECIBO = "recibo"
 
     STATUS_RECEBIDA = "recebida"
+    STATUS_ENCAMINHADA = "encaminhada"
     STATUS_EM_ANALISE = "em_analise"
     STATUS_LIQUIDADA = "liquidada"
     STATUS_AGUARDANDO = "aguardando_pagamento"
@@ -35,6 +38,7 @@ class NotaFiscal(BaseModel):
 
     STATUS_CHOICES = [
         (STATUS_RECEBIDA, "Recebida"),
+        (STATUS_ENCAMINHADA, "Encaminhada"),
         (STATUS_EM_ANALISE, "Em análise"),
         (STATUS_LIQUIDADA, "Liquidada"),
         (STATUS_AGUARDANDO, "Aguardando pagamento"),
@@ -42,12 +46,20 @@ class NotaFiscal(BaseModel):
         (STATUS_DEVOLVIDA, "Devolvida"),
         (STATUS_CANCELADA, "Cancelada"),
     ]
+    STATUS_CHOICES_ACTIVE = [
+        (STATUS_RECEBIDA, "Recebida"),
+        (STATUS_EM_ANALISE, "Em análise"),
+        (STATUS_ENCAMINHADA, "Encaminhada"),
+        (STATUS_DEVOLVIDA, "Devolvida"),
+    ]
 
     numero = models.CharField(max_length=50)
     serie = models.CharField(max_length=50)
     tipo = models.CharField(max_length=30, choices=TIPO_CHOICES)
     data_emissao = models.DateField()
     data_recebimento = models.DateField()
+    numero_processo_betha = models.CharField(max_length=100, default="")
+    numero_solicitacao_fornecimento_sf = models.CharField(max_length=100, default="")
     fornecedor = models.ForeignKey("cadastros.Fornecedor", on_delete=models.PROTECT, related_name="notas")
     secretaria_atual = models.ForeignKey("cadastros.Secretaria", on_delete=models.PROTECT, related_name="notas_atuais")
     secretaria_origem = models.ForeignKey(
@@ -89,12 +101,53 @@ class NotaFiscal(BaseModel):
             )
         ]
 
-    def clean(self):
-        if not self.serie:
-            raise ValidationError({"serie": "Informe a série da nota fiscal."})
+    @property
+    def data_status(self):
+        if self.status in {self.STATUS_RECEBIDA, self.STATUS_ENCAMINHADA, self.STATUS_EM_ANALISE}:
+            return self.data_recebimento
+        if self.status == self.STATUS_LIQUIDADA:
+            return self.data_liquidacao
+        if self.status == self.STATUS_PAGA:
+            return self.data_pagamento
+        return None
 
     def __str__(self) -> str:
         return f"NF {self.numero}/{self.serie}"
+
+
+class NotaFiscalStatusHistorico(models.Model):
+    ORIGEM_MANUAL = "manual"
+    ORIGEM_AUTOMATICA = "automatica"
+
+    ORIGEM_CHOICES = [
+        (ORIGEM_MANUAL, "Manual"),
+        (ORIGEM_AUTOMATICA, "Automática"),
+    ]
+
+    nota_fiscal = models.ForeignKey(
+        NotaFiscal,
+        on_delete=models.CASCADE,
+        related_name="historico_status",
+    )
+    status_anterior = models.CharField(max_length=30, blank=True, default="")
+    status_novo = models.CharField(max_length=30, choices=NotaFiscal.STATUS_CHOICES)
+    data_mudanca = models.DateTimeField(default=timezone.now, db_index=True)
+    alterado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="alteracoes_status_nota",
+    )
+    origem = models.CharField(max_length=20, choices=ORIGEM_CHOICES, default=ORIGEM_MANUAL)
+
+    class Meta:
+        verbose_name = "Histórico de Status da Nota"
+        verbose_name_plural = "Históricos de Status das Notas"
+        ordering = ["-data_mudanca", "-id"]
+
+    def __str__(self) -> str:
+        return f"NF {self.nota_fiscal_id}: {self.status_anterior} -> {self.status_novo}"
 
 
 class Ticket(BaseModel):

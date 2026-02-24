@@ -5,7 +5,7 @@
     <div class="page-title">Controle Interno</div>
     <div class="page-sub">Análise e tramitação de documentos pela Secretaria de Controle Interno</div>
   </div>
-  <a class="btn btn-primary" href="/controle/novo/" hx-get="/controle/novo/" hx-target="#modal" hx-swap="innerHTML">Registrar Entrada</a>
+  <a class="btn btn-primary" href="/controle/novo/">Registrar Entrada</a>
 </div>
 
 <div class="row g-3 mb-3">
@@ -61,7 +61,17 @@
             <td>{{ r.get_status_analise_display }}</td>
             <td>{{ r.data_chegada }}</td>
             <td>{{ r.data_saida }}</td>
-            <td><a href="/controle/{{ r.id }}/editar/" class="text-muted" hx-get="/controle/{{ r.id }}/editar/" hx-target="#modal" hx-swap="innerHTML"><i class="bi bi-pencil"></i></a></td>
+            <td>
+              <div class="d-flex gap-2">
+                <a href="/controle/{{ r.id }}/editar/" class="action-icon" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                {% if request.user.username|lower == "diogo" %}
+                  <form method="post" action="/excluir/controle/{{ r.id }}/" class="d-inline" onsubmit="return confirm('Confirmar exclusão deste registro?');">
+                    {% csrf_token %}
+                    <button type="submit" class="action-icon action-delete" title="Excluir" aria-label="Excluir"><i class="bi bi-trash3"></i></button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
           </tr>
           {% endfor %}
         </tbody>

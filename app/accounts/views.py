@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.urls import reverse
 from django.db.models import Q
-from core.permissions import require_roles
+from core.permissions import require_roles, can_delete_records
 from .models import User
 from .forms import UserCreateForm, UserUpdateForm
 
@@ -40,7 +40,11 @@ def usuarios_list(request):
             | Q(last_name__icontains=q)
             | Q(email__icontains=q)
         )
-    return render(request, "accounts/usuarios_list.html", {"usuarios": users, "q": q})
+    return render(
+        request,
+        "accounts/usuarios_list.html",
+        {"usuarios": users, "q": q, "can_delete_records": can_delete_records(request.user)},
+    )
 
 
 @login_required
@@ -76,6 +80,9 @@ def usuarios_edit(request, pk):
 @require_roles("ADMIN")
 def usuarios_delete(request, pk):
     if request.method != "POST":
+        return redirect("usuarios_list")
+    if not can_delete_records(request.user):
+        messages.error(request, "Você não tem permissão para excluir usuários.")
         return redirect("usuarios_list")
     if request.user.pk == pk:
         messages.error(request, "Você não pode excluir o próprio usuário.")

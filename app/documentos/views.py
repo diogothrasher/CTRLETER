@@ -2,22 +2,58 @@ import re
 import unicodedata
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from collections import defaultdict
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, OuterRef, Subquery
 from django.shortcuts import render, redirect, get_object_or_404
 from cadastros.models import Secretaria
 from core.permissions import require_roles
 from core.htmx import is_htmx, htmx_redirect
-from .models import NotaFiscal, Ticket, Movimentacao
+from .models import NotaFiscal, Ticket, Movimentacao, NotaFiscalStatusHistorico
 from .forms import NotaFiscalForm, TicketForm, MovimentacaoForm, TicketImportForm
+from .status_flow import (
+    ensure_initial_history_for_note,
+    run_status_automation,
+    update_note_status,
+)
 
 
 def _render_form(request, form, titulo):
     if is_htmx(request):
         return render(request, "partials/form_modal.html", {"form": form, "titulo": titulo, "action": request.path})
     return render(request, "documentos/form_base.html", {"form": form, "titulo": titulo})
+
+
+def _status_meta(raw_status, choices=None):
+    value = str(raw_status or "").strip()
+    normalized = value.lower()
+
+    label = value
+    if choices:
+        label = dict(choices).get(value, value)
+
+    tone_map = {
+        "recebida": "green",
+        "recebido": "green",
+        "encaminhada": "blue",
+        "encaminhado": "blue",
+        "em_analise": "amber",
+        "em análise": "amber",
+        "devolvida": "red",
+        "devolvido": "red",
+        "liquidada": "teal",
+        "liquidado": "teal",
+        "aguardando_pagamento": "orange",
+        "aguardando pagamento": "orange",
+        "paga": "green",
+        "pago": "green",
+        "cancelada": "slate",
+        "cancelado": "slate",
+    }
+    tone = tone_map.get(normalized, "muted")
+    return {"label": label, "tone": tone}
 
 
 def _normalize_header(value):
@@ -191,14 +227,71 @@ def _import_tickets_rows(rows):
 @login_required
 @require_roles("ADMIN", "USUARIO", "SECON")
 def notas_list(request):
+    run_status_automation()
     q = request.GET.get("q", "").strip()
     status = request.GET.get("status", "").strip()
-    qs = NotaFiscal.objects.select_related("fornecedor", "secretaria_atual").all().order_by("-created_at")
+    active_status_values = {value for value, _ in NotaFiscal.STATUS_CHOICES_ACTIVE}
+    latest_status_change = NotaFiscalStatusHistorico.objects.filter(
+        nota_fiscal_id=OuterRef("pk")
+    ).order_by("-data_mudanca")
+    qs = (
+        NotaFiscal.objects.select_related("fornecedor", "secretaria_atual")
+        .annotate(status_alterado_em=Subquery(latest_status_change.values("data_mudanca")[:1]))
+        .all()
+        .order_by("-created_at")
+    )
     if q:
-        qs = qs.filter(Q(numero__icontains=q) | Q(fornecedor__razao_social__icontains=q))
-    if status:
+        qs = qs.filter(
+            Q(numero__icontains=q)
+            | Q(fornecedor__razao_social__icontains=q)
+            | Q(numero_processo_betha__icontains=q)
+            | Q(fornecedor__cnpj_cpf__icontains=q)
+        )
+    if status in active_status_values:
         qs = qs.filter(status=status)
-    return render(request, "documentos/notas_list.html", {"notas": qs, "q": q, "status": status, "status_choices": NotaFiscal.STATUS_CHOICES})
+    notas = list(qs)
+    nota_ids = [nota.id for nota in notas]
+    historico_por_nota = defaultdict(list)
+    if nota_ids:
+        historicos = (
+            NotaFiscalStatusHistorico.objects.select_related("alterado_por")
+            .filter(nota_fiscal_id__in=nota_ids)
+            .order_by("-data_mudanca")
+        )
+        for item in historicos:
+            anterior = _status_meta(item.status_anterior, choices=NotaFiscal.STATUS_CHOICES) if item.status_anterior else None
+            novo = _status_meta(item.status_novo, choices=NotaFiscal.STATUS_CHOICES)
+            historico_por_nota[item.nota_fiscal_id].append(
+                {
+                    "data_mudanca": item.data_mudanca,
+                    "status_anterior_label": anterior["label"] if anterior else "",
+                    "status_anterior_tone": anterior["tone"] if anterior else "muted",
+                    "status_novo_label": novo["label"],
+                    "status_novo_tone": novo["tone"],
+                    "has_previous": bool(anterior),
+                    "tipo_movimentacao": "Mudança automática" if item.origem == "automatica" else "Mudança manual",
+                    "responsavel": item.alterado_por.get_full_name() if item.alterado_por else "Sistema",
+                }
+            )
+
+    notas_cards = [
+        {
+            "nota": nota,
+            "historico": historico_por_nota.get(nota.id, []),
+        }
+        for nota in notas
+    ]
+
+    return render(
+        request,
+        "documentos/notas_list.html",
+        {
+            "notas_cards": notas_cards,
+            "q": q,
+            "status": status,
+            "status_choices": NotaFiscal.STATUS_CHOICES_ACTIVE,
+        },
+    )
 
 
 @login_required
@@ -207,7 +300,8 @@ def notas_create(request):
     if request.method == "POST":
         form = NotaFiscalForm(request.POST)
         if form.is_valid():
-            form.save()
+            item = form.save()
+            ensure_initial_history_for_note(item, changed_by=request.user)
             if is_htmx(request):
                 return htmx_redirect("/documentos/notas/")
             return redirect("notas_list")
@@ -221,9 +315,18 @@ def notas_create(request):
 def notas_edit(request, pk):
     item = get_object_or_404(NotaFiscal, pk=pk)
     if request.method == "POST":
+        old_status = item.status
         form = NotaFiscalForm(request.POST, instance=item)
         if form.is_valid():
-            form.save()
+            saved_item = form.save()
+            ensure_initial_history_for_note(saved_item, changed_by=request.user)
+            if old_status != saved_item.status:
+                NotaFiscalStatusHistorico.objects.create(
+                    nota_fiscal=saved_item,
+                    status_anterior=old_status,
+                    status_novo=saved_item.status,
+                    alterado_por=request.user,
+                )
             if is_htmx(request):
                 return htmx_redirect("/documentos/notas/")
             return redirect("notas_list")
@@ -241,6 +344,32 @@ def tickets_list(request):
         qs = qs.filter(Q(placa_veiculo__icontains=q) | Q(numero_ticket__icontains=q))
     total_peso = qs.aggregate(total=Sum("peso_kg")).get("total") or 0
     return render(request, "documentos/tickets_list.html", {"tickets": qs, "q": q, "total_peso": total_peso})
+
+
+@login_required
+@require_roles("ADMIN", "USUARIO", "SECON")
+def notas_update_status(request, pk):
+    if request.method != "POST":
+        return redirect("notas_list")
+
+    nota = get_object_or_404(NotaFiscal, pk=pk)
+    ensure_initial_history_for_note(nota)
+
+    new_status = (request.POST.get("status") or "").strip()
+    status_values = {value for value, _ in NotaFiscal.STATUS_CHOICES_ACTIVE}
+    if new_status not in status_values:
+        messages.error(request, "Status inválido para atualização.")
+    else:
+        changed = update_note_status(nota, new_status, changed_by=request.user)
+        if changed:
+            messages.success(request, "Status da nota atualizado com sucesso.")
+        else:
+            messages.info(request, "A nota já estava com esse status.")
+
+    next_url = (request.POST.get("next") or "").strip()
+    if next_url.startswith("/"):
+        return redirect(next_url)
+    return redirect("notas_list")
 
 
 @login_required

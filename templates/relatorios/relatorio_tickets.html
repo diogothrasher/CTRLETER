@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load currency %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-3">
   <div>
@@ -59,7 +60,7 @@
             <td>{{ t.placa_veiculo }}</td>
             <td>{{ t.data }}</td>
             <td>{{ t.horario }}</td>
-            <td>{{ t.peso_kg }}</td>
+            <td>{{ t.peso_kg|br_number:2 }}</td>
             <td>{{ t.secretaria.sigla }}</td>
           </tr>
           {% endfor %}

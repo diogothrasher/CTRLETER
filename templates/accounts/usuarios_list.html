@@ -37,15 +37,17 @@
             <td>{{ u.role }}</td>
             <td>{% if u.is_active %}Sim{% else %}Não{% endif %}</td>
             <td class="text-end">
-              <a href="/accounts/usuarios/{{ u.id }}/editar/" class="text-muted me-2" title="Editar">
-                <i class="bi bi-pencil"></i>
+              <a href="/accounts/usuarios/{{ u.id }}/editar/" class="action-icon me-2" title="Editar" aria-label="Editar">
+                <i class="bi bi-pencil-square"></i>
               </a>
-              <form method="post" action="/accounts/usuarios/{{ u.id }}/excluir/" class="d-inline">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-link p-0 text-danger" title="Excluir">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </form>
+              {% if can_delete_records %}
+                <form method="post" action="/accounts/usuarios/{{ u.id }}/excluir/" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-link p-0 text-danger" title="Excluir">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}

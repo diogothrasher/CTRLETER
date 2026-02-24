@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load currency %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-3">
   <div>
@@ -83,7 +84,7 @@
   <div class="col-md-6">
     <div class="stat-card">
       <div class="text-muted">Valor Total</div>
-      <div class="fs-4 fw-bold text-success">R$ {{ valor_total|floatformat:2 }}</div>
+      <div class="fs-4 fw-bold text-success">R$ {{ valor_total|br_money }}</div>
     </div>
   </div>
 </div>
@@ -107,7 +108,7 @@
             <td>{{ n.numero }}/{{ n.serie }}</td>
             <td>{{ n.fornecedor.razao_social }}</td>
             <td>{{ n.secretaria_atual.sigla }}</td>
-            <td>R$ {{ n.valor }}</td>
+            <td>R$ {{ n.valor|br_money }}</td>
             <td>{{ n.get_status_display }}</td>
           </tr>
           {% endfor %}

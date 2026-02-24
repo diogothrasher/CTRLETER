@@ -58,7 +58,8 @@ def relatorio_notas(request):
         qs = qs.filter(fornecedor_id=fornecedor)
     if secretaria:
         qs = qs.filter(secretaria_atual_id=secretaria)
-    if status:
+    active_status_values = {value for value, _ in NotaFiscal.STATUS_CHOICES_ACTIVE}
+    if status in active_status_values:
         qs = qs.filter(status=status)
     if empenho:
         qs = qs.filter(empenho_id=empenho)
@@ -93,7 +94,7 @@ def relatorio_notas(request):
             "fornecedores": Fornecedor.objects.all(),
             "secretarias": Secretaria.objects.all(),
             "empenhos": Empenho.objects.all(),
-            "status_choices": NotaFiscal.STATUS_CHOICES,
+            "status_choices": NotaFiscal.STATUS_CHOICES_ACTIVE,
         },
     )
 

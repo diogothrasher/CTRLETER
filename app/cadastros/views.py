@@ -468,7 +468,7 @@ def _import_empenhos_rows(rows):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def secretarias_list(request):
     q = request.GET.get("q", "").strip()
     qs = Secretaria.objects.all().order_by("nome")
@@ -478,7 +478,7 @@ def secretarias_list(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def secretarias_create(request):
     if request.method == "POST":
         form = SecretariaForm(request.POST)
@@ -493,7 +493,7 @@ def secretarias_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def secretarias_edit(request, pk):
     item = get_object_or_404(Secretaria, pk=pk)
     if request.method == "POST":
@@ -509,7 +509,7 @@ def secretarias_edit(request, pk):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def secretarias_import(request):
     if request.method == "POST":
         form = SpreadsheetImportForm(request.POST, request.FILES)
@@ -535,7 +535,7 @@ def secretarias_import(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def servidores_list(request):
     q = request.GET.get("q", "").strip()
     qs = Servidor.objects.select_related("secretaria").all().order_by("nome")
@@ -545,7 +545,7 @@ def servidores_list(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def servidores_create(request):
     if request.method == "POST":
         form = ServidorForm(request.POST)
@@ -560,7 +560,7 @@ def servidores_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def servidores_edit(request, pk):
     item = get_object_or_404(Servidor, pk=pk)
     if request.method == "POST":
@@ -576,7 +576,7 @@ def servidores_edit(request, pk):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def servidores_import(request):
     if request.method == "POST":
         form = SpreadsheetImportForm(request.POST, request.FILES)
@@ -602,7 +602,7 @@ def servidores_import(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def fornecedores_list(request):
     q = request.GET.get("q", "").strip()
     qs = Fornecedor.objects.all().order_by("razao_social")
@@ -612,7 +612,7 @@ def fornecedores_list(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def fornecedores_create(request):
     if request.method == "POST":
         form = FornecedorForm(request.POST)
@@ -627,7 +627,7 @@ def fornecedores_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def fornecedores_edit(request, pk):
     item = get_object_or_404(Fornecedor, pk=pk)
     if request.method == "POST":
@@ -643,7 +643,7 @@ def fornecedores_edit(request, pk):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def fornecedores_import(request):
     if request.method == "POST":
         form = SpreadsheetImportForm(request.POST, request.FILES)
@@ -682,7 +682,7 @@ def fornecedores_import(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def empenhos_list(request):
     q = request.GET.get("q", "").strip()
     qs = Empenho.objects.select_related("secretaria", "fornecedor").all().order_by("-created_at")
@@ -692,7 +692,7 @@ def empenhos_list(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def empenhos_create(request):
     if request.method == "POST":
         form = EmpenhoForm(request.POST)
@@ -707,7 +707,7 @@ def empenhos_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def empenhos_edit(request, pk):
     item = get_object_or_404(Empenho, pk=pk)
     if request.method == "POST":
@@ -723,7 +723,7 @@ def empenhos_edit(request, pk):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def empenhos_import(request):
     if request.method == "POST":
         form = EmpenhoImportForm(request.POST, request.FILES)
@@ -756,7 +756,7 @@ def empenhos_import(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def despesas_list(request):
     q = request.GET.get("q", "").strip()
     qs = Despesa.objects.select_related("secretaria").all().order_by("-created_at")
@@ -766,7 +766,7 @@ def despesas_list(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def despesas_create(request):
     if request.method == "POST":
         form = DespesaForm(request.POST)
@@ -781,7 +781,7 @@ def despesas_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def despesas_edit(request, pk):
     item = get_object_or_404(Despesa, pk=pk)
     if request.method == "POST":
@@ -797,7 +797,7 @@ def despesas_edit(request, pk):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def despesas_import(request):
     if request.method == "POST":
         form = SpreadsheetImportForm(request.POST, request.FILES)
@@ -823,14 +823,14 @@ def despesas_import(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def versoes_list(request):
     qs = Versao.objects.all().order_by("-data_lancamento")
     return render(request, "cadastros/versoes_list.html", {"versoes": qs})
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def versoes_create(request):
     if request.method == "POST":
         form = VersaoForm(request.POST)
@@ -845,7 +845,7 @@ def versoes_create(request):
 
 
 @login_required
-@require_roles("ADMIN", "USUARIO", "SECON")
+@require_roles("ADMIN", "SECON")
 def versoes_edit(request, pk):
     item = get_object_or_404(Versao, pk=pk)
     if request.method == "POST":
